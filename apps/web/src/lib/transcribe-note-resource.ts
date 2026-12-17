@@ -179,7 +179,6 @@ export async function transcribeMediaBlob(
     getSettings?: typeof api.getAiTranscriptionSettings;
     getCredential?: typeof api.getAiTranscriptionDirectCredential;
     providerFetch?: typeof fetch;
-    onProgress?: (completedSegments: number) => void;
   } = {},
 ): Promise<{ text: string }> {
   if (!(media instanceof Blob)) throw new TypeError("A media Blob or File is required.");
@@ -204,7 +203,6 @@ export async function transcribeMediaBlob(
     extractAudioParts(media.size, readRange, signal),
     transport.providerFetch ?? directProviderFetch,
     signal,
-    transport.onProgress,
   );
   return { text };
 }

@@ -1,20 +1,12 @@
 import { isAllowedAppNavigation } from "./window-open-policy.mjs";
 
 /**
- * Allow HTML fullscreen and audio-only microphone capture only for trusted app
- * main frames; keep camera and all other session permission requests denied.
+ * Allow HTML fullscreen only for trusted app main frames; keep all other
+ * session permission requests denied.
  */
-const isAudioOnlyMediaRequest = (details) => (
-  Array.isArray(details?.mediaTypes)
-  && details.mediaTypes.length > 0
-  && details.mediaTypes.every((type) => type === "audio")
-);
-
-export const createPermissionRequestHandler = ({ isAppWebContents, getRendererUrl, requestAudioAccess }) => (
+export const createPermissionRequestHandler = ({ isAppWebContents, getRendererUrl }) => (
   (webContents, permission, callback, details) => {
-    const isFullscreen = permission === "fullscreen";
-    const isAudioMedia = permission === "media" && isAudioOnlyMediaRequest(details);
-    if (!isFullscreen && !isAudioMedia) {
+    if (permission !== "fullscreen") {
       callback(false);
       return;
     }
@@ -29,17 +21,6 @@ export const createPermissionRequestHandler = ({ isAppWebContents, getRendererUr
     const requestUrl = typeof details?.requestingUrl === "string" && details.requestingUrl
       ? details.requestingUrl
       : webContents.getURL?.() ?? "";
-    if (!isAllowedAppNavigation(requestUrl, getRendererUrl())) {
-      callback(false);
-      return;
-    }
-    if (isAudioMedia && typeof requestAudioAccess === "function") {
-      Promise.resolve()
-        .then(() => requestAudioAccess())
-        .then((granted) => callback(Boolean(granted)))
-        .catch(() => callback(false));
-      return;
-    }
-    callback(true);
+    callback(isAllowedAppNavigation(requestUrl, getRendererUrl()));
   }
 );
